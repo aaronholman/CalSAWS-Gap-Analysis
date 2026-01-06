@@ -22,7 +22,8 @@ const App: React.FC = () => {
     primaryNeed: { billing: false, serviceDelivery: false, mcpReporting: false },
     likelySource: { intake: false, serviceNotes: false, adminPanel: false, rcmModule: false },
     fieldRequirement: { always: false, dependent: false, other: false },
-    dataFrequency: { periodDependent: false, byPatient: false, byEncounter: false }
+    dataFrequency: { periodDependent: false, byPatient: false, byEncounter: false },
+    elementTag: { required: false, optional: false, ignore: false, noTag: false }
   });
   const [selectedField, setSelectedField] = useState<FieldData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -110,7 +111,7 @@ const App: React.FC = () => {
     loadData();
   }, []);
 
-  // Apply filters when filters or fields change
+  // Apply filters when filters, fields, or fieldTags change
   useEffect(() => {
     const hasActiveFilters = Object.values(filters).some(category =>
       Object.values(category).some(value => value)
@@ -120,24 +121,28 @@ const App: React.FC = () => {
       setFilteredFields(fields);
       setGroupedFields(groupFieldsByPhase(fields));
     } else {
-      const filtered = filterFields(fields, filters);
+      const filtered = filterFields(fields, filters, fieldTags);
       setFilteredFields(filtered);
       setGroupedFields(groupFieldsByPhase(filtered));
     }
-  }, [fields, filters]);
+  }, [fields, filters, fieldTags]);
 
-  // Calculate progress statistics
+  // Calculate progress statistics based on currently filtered fields
   const progressStats: ProgressStats = React.useMemo(() => {
-    const total = fields.length;
-    const assessmentValues = Object.values(assessments);
-    const currentlyCaptured = assessmentValues.filter(status => status === 'currently_captured').length;
-    const needsAddition = assessmentValues.filter(status => status === 'needs_addition').length;
-    const editRequested = assessmentValues.filter(status => status === 'edit_requested').length;
-    const underInvestigation = assessmentValues.filter(status => status === 'investigation').length;
+    const total = filteredFields.length;
+
+    // Get assessment statuses only for filtered fields
+    const filteredFieldNames = filteredFields.map(f => f['Field Name']);
+    const filteredAssessmentValues = filteredFieldNames.map(name => assessments[name] || 'not_assessed');
+
+    const currentlyCaptured = filteredAssessmentValues.filter(status => status === 'currently_captured').length;
+    const needsAddition = filteredAssessmentValues.filter(status => status === 'needs_addition').length;
+    const editRequested = filteredAssessmentValues.filter(status => status === 'edit_requested').length;
+    const underInvestigation = filteredAssessmentValues.filter(status => status === 'investigation').length;
     const assessed = currentlyCaptured + needsAddition + editRequested + underInvestigation;
     const notAssessed = total - assessed;
 
-    // Calculate phase-specific statistics
+    // Calculate phase-specific statistics from filtered fields
     const calculatePhaseStats = (phaseFields: FieldData[]) => {
       const phaseFieldNames = phaseFields.map(f => f['Field Name']);
       const phaseAssessments = phaseFieldNames.map(name => assessments[name] || 'not_assessed');
@@ -152,9 +157,9 @@ const App: React.FC = () => {
       };
     };
 
-    const frontFields = fields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'front');
-    const middleFields = fields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'middle');
-    const backFields = fields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'back');
+    const frontFields = filteredFields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'front');
+    const middleFields = filteredFields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'middle');
+    const backFields = filteredFields.filter(f => f['Phase or Revenue Cycle']?.toLowerCase().trim() === 'back');
 
     return {
       total,
@@ -170,7 +175,7 @@ const App: React.FC = () => {
         back: calculatePhaseStats(backFields)
       }
     };
-  }, [fields, assessments]);
+  }, [filteredFields, assessments]);
 
   const handleFieldClick = (field: FieldData) => {
     setSelectedField(field);

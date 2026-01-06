@@ -48,6 +48,12 @@ export interface FilterState {
     byPatient: boolean;
     byEncounter: boolean;
   };
+  elementTag: {
+    required: boolean;
+    optional: boolean;
+    ignore: boolean;
+    noTag: boolean;
+  };
 }
 
 export interface ProgressStats {

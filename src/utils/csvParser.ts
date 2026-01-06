@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { FieldData } from '../types';
+import { FieldData, ElementTag } from '../types';
 
 export const parseFieldsCSV = async (csvPath: string): Promise<FieldData[]> => {
   try {
@@ -37,7 +37,7 @@ export const groupFieldsByPhase = (fields: FieldData[]) => {
   }, {} as Record<string, FieldData[]>);
 };
 
-export const filterFields = (fields: FieldData[], filters: any) => {
+export const filterFields = (fields: FieldData[], filters: any, fieldTags?: Record<string, ElementTag>) => {
   return fields.filter(field => {
     // Primary Need filter
     const primaryNeeds = field['Primary Need']?.toLowerCase() || '';
@@ -68,6 +68,23 @@ export const filterFields = (fields: FieldData[], filters: any) => {
       (!filters.dataFrequency.byPatient || frequency.includes('by patient')) &&
       (!filters.dataFrequency.byEncounter || frequency.includes('by encounter'));
 
-    return needsMatch && sourceMatch && requirementMatch && frequencyMatch;
+    // Element Tag filter
+    const fieldTag = fieldTags?.[field['Field Name']] || null;
+    const tagMatch = (() => {
+      // If no element tag filters are active, show all
+      if (!filters.elementTag || !Object.values(filters.elementTag).some((v: any) => v)) {
+        return true;
+      }
+
+      // Check each filter condition
+      const showRequired = filters.elementTag.required && fieldTag === 'Required';
+      const showOptional = filters.elementTag.optional && fieldTag === 'Optional';
+      const showIgnore = filters.elementTag.ignore && fieldTag === 'Ignore';
+      const showNoTag = filters.elementTag.noTag && fieldTag === null;
+
+      return showRequired || showOptional || showIgnore || showNoTag;
+    })();
+
+    return needsMatch && sourceMatch && requirementMatch && frequencyMatch && tagMatch;
   });
 };

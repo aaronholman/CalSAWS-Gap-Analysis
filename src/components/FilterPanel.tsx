@@ -10,6 +10,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
   const [showLikelySourceDropdown, setShowLikelySourceDropdown] = useState(false);
   const [showFieldRequirementDropdown, setShowFieldRequirementDropdown] = useState(false);
   const [showDataFrequencyDropdown, setShowDataFrequencyDropdown] = useState(false);
+  const [showElementTagDropdown, setShowElementTagDropdown] = useState(false);
 
   const handleToggle = (category: keyof FilterState, key: string) => {
     onFilterChange({
@@ -32,7 +33,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
       primaryNeed: { billing: false, serviceDelivery: false, mcpReporting: false },
       likelySource: { intake: false, serviceNotes: false, adminPanel: false, rcmModule: false },
       fieldRequirement: { always: false, dependent: false, other: false },
-      dataFrequency: { periodDependent: false, byPatient: false, byEncounter: false }
+      dataFrequency: { periodDependent: false, byPatient: false, byEncounter: false },
+      elementTag: { required: false, optional: false, ignore: false, noTag: false }
     });
   };
 
@@ -47,7 +49,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
       borderRadius: 'var(--border-radius-md)',
       padding: 'var(--spacing-lg)',
       marginBottom: 'var(--spacing-lg)',
-      height: '320px'
+      height: '420px'
     }}>
       <div className="d-flex justify-content-between align-items-center mb-md">
         <h3 style={{ margin: 0, fontSize: '1.25rem', width: '100%', textAlign: 'center' }}>Filter Options</h3>
@@ -84,6 +86,123 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
           >
             MCP Reporting
           </button>
+        </div>
+      </div>
+
+      {/* Element Tag Filters */}
+      <div className="mb-lg">
+        <h4 style={{ fontSize: '1rem', marginBottom: 'var(--spacing-sm)' }}>Element Tag</h4>
+        <div style={{ position: 'relative' }}>
+          <button
+            className="form-input d-flex justify-content-between align-items-center"
+            onClick={() => setShowElementTagDropdown(!showElementTagDropdown)}
+            style={{
+              backgroundColor: 'var(--color-primary-white)',
+              border: '1px solid #DEE2E6',
+              cursor: 'pointer',
+              width: '100%'
+            }}
+          >
+            <span>
+              {getActiveCount(filters.elementTag) > 0
+                ? `${getActiveCount(filters.elementTag)} selected`
+                : 'Select'
+              }
+            </span>
+            <span style={{ transform: showElementTagDropdown ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+              ▼
+            </span>
+          </button>
+
+          {showElementTagDropdown && (
+            <div style={{
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              right: 0,
+              backgroundColor: 'var(--color-primary-white)',
+              border: '1px solid #DEE2E6',
+              borderTop: 'none',
+              borderRadius: '0 0 var(--border-radius-sm) var(--border-radius-sm)',
+              boxShadow: 'var(--shadow-md)',
+              zIndex: 1000
+            }}>
+              <label className="d-flex align-items-center gap-sm p-sm" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={filters.elementTag.required}
+                  onChange={() => handleToggle('elementTag', 'required')}
+                />
+                <span style={{
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  backgroundColor: 'var(--color-needs-addition)',
+                  color: 'white',
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginRight: '4px'
+                }}>
+                  REQUIRED
+                </span>
+                Required
+              </label>
+              <label className="d-flex align-items-center gap-sm p-sm" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={filters.elementTag.optional}
+                  onChange={() => handleToggle('elementTag', 'optional')}
+                />
+                <span style={{
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  backgroundColor: 'var(--color-edit-requested)',
+                  color: 'white',
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginRight: '4px'
+                }}>
+                  OPTIONAL
+                </span>
+                Optional
+              </label>
+              <label className="d-flex align-items-center gap-sm p-sm" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={filters.elementTag.ignore}
+                  onChange={() => handleToggle('elementTag', 'ignore')}
+                />
+                <span style={{
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  backgroundColor: 'var(--color-not-assessed)',
+                  color: 'white',
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  marginRight: '4px'
+                }}>
+                  IGNORE
+                </span>
+                Ignore
+              </label>
+              <label className="d-flex align-items-center gap-sm p-sm" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={filters.elementTag.noTag}
+                  onChange={() => handleToggle('elementTag', 'noTag')}
+                />
+                <span style={{ fontSize: '14px', color: 'var(--color-not-assessed)', marginRight: '4px' }}>
+                  —
+                </span>
+                No Tag
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
