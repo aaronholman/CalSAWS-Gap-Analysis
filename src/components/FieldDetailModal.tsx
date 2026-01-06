@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FieldData, AssessmentStatus } from '../types';
+import { FieldData, AssessmentStatus, ElementTag } from '../types';
 import { Assessment, NotesHistoryEntry, assessmentService } from '../lib/supabase';
 
 interface FieldDetailModalProps {
@@ -18,6 +18,8 @@ interface FieldDetailModalProps {
     notes?: string;
     author?: string;
   }) => void;
+  currentTag?: ElementTag;
+  onTagUpdate: (fieldName: string, tag: ElementTag | null) => void;
 }
 
 const FieldDetailModal: React.FC<FieldDetailModalProps> = ({
@@ -25,7 +27,9 @@ const FieldDetailModal: React.FC<FieldDetailModalProps> = ({
   isOpen,
   onClose,
   currentAssessment,
-  onSave
+  onSave,
+  currentTag,
+  onTagUpdate
 }) => {
   const [assessmentStatus, setAssessmentStatus] = useState<AssessmentStatus>(
     currentAssessment?.status || 'not_assessed'
@@ -35,6 +39,7 @@ const FieldDetailModal: React.FC<FieldDetailModalProps> = ({
   const [author, setAuthor] = useState(currentAssessment?.author || '');
   const [showNotesHistory, setShowNotesHistory] = useState(false);
   const [notesHistory, setNotesHistory] = useState<NotesHistoryEntry[]>([]);
+  const [selectedTag, setSelectedTag] = useState<ElementTag | null>(currentTag || null);
 
   // Load notes history when modal opens
   useEffect(() => {
@@ -53,14 +58,20 @@ const FieldDetailModal: React.FC<FieldDetailModalProps> = ({
     loadNotesHistory();
   }, [field, isOpen]);
 
-  // Update state when currentAssessment changes
+  // Update state when currentAssessment or currentTag changes
   useEffect(() => {
     setAssessmentStatus(currentAssessment?.status || 'not_assessed');
     setCalSAWSField(currentAssessment?.calsaws_field || '');
     setNotes(currentAssessment?.notes || '');
     setAuthor(currentAssessment?.author || '');
     setShowNotesHistory(false);
-  }, [currentAssessment]);
+    setSelectedTag(currentTag || null);
+  }, [currentAssessment, currentTag]);
+
+  const handleTagChange = (tag: ElementTag | null) => {
+    setSelectedTag(tag);
+    onTagUpdate(field['Field Name'], tag);
+  };
 
   const handleSave = async () => {
     if (!author.trim()) {
@@ -188,6 +199,97 @@ const FieldDetailModal: React.FC<FieldDetailModalProps> = ({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Element Tag Panel */}
+        <div style={{
+          border: '1px solid #DEE2E6',
+          borderRadius: 'var(--border-radius-md)',
+          padding: 'var(--spacing-lg)',
+          marginBottom: 'var(--spacing-lg)'
+        }}>
+          <h4 className="mb-md">Element Tag</h4>
+          <p style={{
+            fontSize: '14px',
+            color: 'var(--color-not-assessed)',
+            marginBottom: 'var(--spacing-md)'
+          }}>
+            Tag this data element to indicate its priority or status in your implementation:
+          </p>
+
+          <div className="d-flex gap-md">
+            <label className="d-flex align-items-center gap-sm" style={{ cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="elementTag"
+                checked={selectedTag === 'Required'}
+                onChange={() => handleTagChange('Required')}
+              />
+              <span style={{
+                padding: '4px 8px',
+                borderRadius: '4px',
+                backgroundColor: selectedTag === 'Required' ? 'var(--color-needs-addition)' : '#F8F9FA',
+                color: selectedTag === 'Required' ? 'white' : 'var(--color-not-assessed)',
+                fontSize: '12px',
+                fontWeight: 600
+              }}>
+                Required
+              </span>
+            </label>
+
+            <label className="d-flex align-items-center gap-sm" style={{ cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="elementTag"
+                checked={selectedTag === 'Optional'}
+                onChange={() => handleTagChange('Optional')}
+              />
+              <span style={{
+                padding: '4px 8px',
+                borderRadius: '4px',
+                backgroundColor: selectedTag === 'Optional' ? 'var(--color-edit-requested)' : '#F8F9FA',
+                color: selectedTag === 'Optional' ? 'white' : 'var(--color-not-assessed)',
+                fontSize: '12px',
+                fontWeight: 600
+              }}>
+                Optional
+              </span>
+            </label>
+
+            <label className="d-flex align-items-center gap-sm" style={{ cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="elementTag"
+                checked={selectedTag === 'Ignore'}
+                onChange={() => handleTagChange('Ignore')}
+              />
+              <span style={{
+                padding: '4px 8px',
+                borderRadius: '4px',
+                backgroundColor: selectedTag === 'Ignore' ? 'var(--color-not-assessed)' : '#F8F9FA',
+                color: selectedTag === 'Ignore' ? 'white' : 'var(--color-not-assessed)',
+                fontSize: '12px',
+                fontWeight: 600
+              }}>
+                Ignore
+              </span>
+            </label>
+
+            <label className="d-flex align-items-center gap-sm" style={{ cursor: 'pointer' }}>
+              <input
+                type="radio"
+                name="elementTag"
+                checked={selectedTag === null}
+                onChange={() => handleTagChange(null)}
+              />
+              <span style={{
+                fontSize: '14px',
+                color: 'var(--color-not-assessed)'
+              }}>
+                No Tag
+              </span>
+            </label>
+          </div>
         </div>
 
         {/* Assessment Panel */}

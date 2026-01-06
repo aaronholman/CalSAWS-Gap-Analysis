@@ -16,6 +16,8 @@ export interface FieldData {
 
 export type AssessmentStatus = 'not_assessed' | 'currently_captured' | 'needs_addition' | 'edit_requested' | 'investigation';
 
+export type ElementTag = 'Optional' | 'Required' | 'Ignore';
+
 export interface FieldAssessment {
   fieldName: string;
   status: AssessmentStatus;

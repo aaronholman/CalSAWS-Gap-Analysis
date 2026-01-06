@@ -1,9 +1,10 @@
 import React from 'react';
-import { FieldData, AssessmentStatus } from '../types';
+import { FieldData, AssessmentStatus, ElementTag } from '../types';
 
 interface FieldCardProps {
   field: FieldData;
   assessmentStatus: AssessmentStatus;
+  tag?: ElementTag;
   onClick: () => void;
 }
 
@@ -66,7 +67,52 @@ const getStatusIndicator = (status: AssessmentStatus) => {
   }
 };
 
-const FieldCard: React.FC<FieldCardProps> = ({ field, assessmentStatus, onClick }) => {
+const getTagDisplay = (tag?: ElementTag) => {
+  if (!tag) return null;
+
+  const getTagStyle = (tagType: ElementTag) => {
+    switch (tagType) {
+      case 'Required':
+        return {
+          backgroundColor: 'var(--color-needs-addition)',
+          color: 'white'
+        };
+      case 'Optional':
+        return {
+          backgroundColor: 'var(--color-edit-requested)',
+          color: 'white'
+        };
+      case 'Ignore':
+        return {
+          backgroundColor: 'var(--color-not-assessed)',
+          color: 'white'
+        };
+      default:
+        return {
+          backgroundColor: '#F8F9FA',
+          color: 'var(--color-not-assessed)'
+        };
+    }
+  };
+
+  return (
+    <span
+      style={{
+        ...getTagStyle(tag),
+        padding: '2px 6px',
+        borderRadius: '4px',
+        fontSize: '10px',
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: '0.5px'
+      }}
+    >
+      {tag}
+    </span>
+  );
+};
+
+const FieldCard: React.FC<FieldCardProps> = ({ field, assessmentStatus, tag, onClick }) => {
   const fieldName = field['Field Name'];
 
   return (
@@ -100,14 +146,21 @@ const FieldCard: React.FC<FieldCardProps> = ({ field, assessmentStatus, onClick 
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--spacing-sm)', paddingRight: '20px' }}>
-        <h5 style={{
-          margin: 0,
-          fontSize: '14px',
-          fontWeight: 500
-        }}>
-          {fieldName}
-        </h5>
+      <div style={{ paddingRight: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', marginBottom: tag ? '4px' : '0' }}>
+          <h5 style={{
+            margin: 0,
+            fontSize: '14px',
+            fontWeight: 500
+          }}>
+            {fieldName}
+          </h5>
+        </div>
+        {tag && (
+          <div>
+            {getTagDisplay(tag)}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FieldData, AssessmentStatus } from '../types';
+import { FieldData, AssessmentStatus, ElementTag } from '../types';
 import FieldCard from './FieldCard';
 
 interface RevenueColumnProps {
@@ -7,6 +7,7 @@ interface RevenueColumnProps {
   phase: 'front' | 'middle' | 'back';
   fields: FieldData[];
   assessments: Record<string, AssessmentStatus>;
+  fieldTags: Record<string, ElementTag>;
   onFieldClick: (field: FieldData) => void;
   onAlignmentClick: (phase: 'front' | 'middle' | 'back') => void;
   totalCount: number;
@@ -18,6 +19,7 @@ const RevenueColumn: React.FC<RevenueColumnProps> = ({
   phase,
   fields,
   assessments,
+  fieldTags,
   onFieldClick,
   onAlignmentClick,
   totalCount,
@@ -76,6 +78,7 @@ const RevenueColumn: React.FC<RevenueColumnProps> = ({
               key={`${field['Field Name']}-${index}`}
               field={field}
               assessmentStatus={assessments[field['Field Name']] || 'not_assessed'}
+              tag={fieldTags[field['Field Name']]}
               onClick={() => onFieldClick(field)}
             />
           ))}

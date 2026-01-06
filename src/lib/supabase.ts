@@ -38,6 +38,7 @@ export interface Field {
   program?: string;
   state?: string;
   frequency_of_data_transfer?: string;
+  element_tag?: 'Optional' | 'Required' | 'Ignore';
   source?: 'csv' | 'user_added';
   author: string;
   created_at?: string;
@@ -313,6 +314,26 @@ export const fieldService = {
 
     if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
       console.error('Error getting field:', error);
+      throw error;
+    }
+
+    return data;
+  },
+
+  // Update field tag
+  async updateFieldTag(fieldName: string, tag: 'Optional' | 'Required' | 'Ignore' | null) {
+    const { data, error } = await supabase
+      .from('fields')
+      .update({
+        element_tag: tag,
+        updated_at: new Date().toISOString()
+      })
+      .eq('field_name', fieldName)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating field tag:', error);
       throw error;
     }
 

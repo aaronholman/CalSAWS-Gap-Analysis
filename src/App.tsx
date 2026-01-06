@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FieldData, AssessmentStatus, FilterState, ProgressStats } from './types';
+import { FieldData, AssessmentStatus, FilterState, ProgressStats, ElementTag } from './types';
 import { groupFieldsByPhase, filterFields } from './utils/csvParser';
 import { assessmentService, Assessment, fieldService, Field } from './lib/supabase';
 import FilterPanel from './components/FilterPanel';
@@ -17,6 +17,7 @@ const App: React.FC = () => {
   const [groupedFields, setGroupedFields] = useState<Record<string, FieldData[]>>({});
   const [assessments, setAssessments] = useState<Record<string, AssessmentStatus>>({});
   const [assessmentDetails, setAssessmentDetails] = useState<Record<string, Assessment>>({});
+  const [fieldTags, setFieldTags] = useState<Record<string, ElementTag>>({});
   const [filters, setFilters] = useState<FilterState>({
     primaryNeed: { billing: false, serviceDelivery: false, mcpReporting: false },
     likelySource: { intake: false, serviceNotes: false, adminPanel: false, rcmModule: false },
@@ -58,9 +59,17 @@ const App: React.FC = () => {
 
         // Load all fields from Supabase
         let allFields: FieldData[] = [];
+        let fieldTagsMap: Record<string, ElementTag> = {};
         try {
           const supabaseFields = await fieldService.loadFields();
           allFields = supabaseFields.map(convertFieldToFieldData);
+
+          // Extract field tags
+          supabaseFields.forEach((field: Field) => {
+            if (field.element_tag) {
+              fieldTagsMap[field.field_name] = field.element_tag;
+            }
+          });
         } catch (fieldError) {
           console.error('Could not load fields from database:', fieldError);
           setError('Failed to load field data from database. Please check your connection and try again.');
@@ -70,6 +79,7 @@ const App: React.FC = () => {
         setFields(allFields);
         setFilteredFields(allFields);
         setGroupedFields(groupFieldsByPhase(allFields));
+        setFieldTags(fieldTagsMap);
 
         // Load assessments from Supabase
         try {
@@ -208,6 +218,27 @@ const App: React.FC = () => {
           [selectedField['Field Name']]: assessment.status
         }));
       }
+    }
+  };
+
+  const handleTagUpdate = async (fieldName: string, tag: ElementTag | null) => {
+    try {
+      // Save to Supabase
+      await fieldService.updateFieldTag(fieldName, tag);
+
+      // Update local state
+      setFieldTags(prev => {
+        const newTags = { ...prev };
+        if (tag === null) {
+          delete newTags[fieldName];
+        } else {
+          newTags[fieldName] = tag;
+        }
+        return newTags;
+      });
+    } catch (error) {
+      console.error('Failed to update field tag:', error);
+      alert('Failed to update tag. Please try again.');
     }
   };
 
@@ -375,6 +406,7 @@ const App: React.FC = () => {
               phase="front"
               fields={frontFields}
               assessments={assessments}
+              fieldTags={fieldTags}
               onFieldClick={handleFieldClick}
               onAlignmentClick={handleAlignmentClick}
               totalCount={totalFrontFields}
@@ -386,6 +418,7 @@ const App: React.FC = () => {
               phase="middle"
               fields={middleFields}
               assessments={assessments}
+              fieldTags={fieldTags}
               onFieldClick={handleFieldClick}
               onAlignmentClick={handleAlignmentClick}
               totalCount={totalMiddleFields}
@@ -397,6 +430,7 @@ const App: React.FC = () => {
               phase="back"
               fields={backFields}
               assessments={assessments}
+              fieldTags={fieldTags}
               onFieldClick={handleFieldClick}
               onAlignmentClick={handleAlignmentClick}
               totalCount={totalBackFields}
@@ -446,6 +480,8 @@ const App: React.FC = () => {
             }
           }
           onSave={handleAssessmentSave}
+          currentTag={fieldTags[selectedField['Field Name']]}
+          onTagUpdate={handleTagUpdate}
         />
       )}
 
